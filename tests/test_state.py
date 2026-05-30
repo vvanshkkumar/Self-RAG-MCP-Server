@@ -9,4 +9,3 @@ def test_blank_state_returns_independent_lists() -> None:
 
     assert second["docs"] == []
     assert second["question"] == "second"
-

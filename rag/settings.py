@@ -92,4 +92,3 @@ def get_settings() -> Settings:
     if settings.max_web_attempts < 0:
         raise ConfigurationError("MAX_WEB_ATTEMPTS cannot be negative.")
     return settings
-

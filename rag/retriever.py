@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from functools import lru_cache
-from typing import Any, Sequence
+from typing import Any
 
 from langchain_core.documents import Document
 
@@ -173,4 +174,3 @@ def get_collection_info() -> dict[str, Any]:
             "status": "unavailable",
             "error": str(exc),
         }
-

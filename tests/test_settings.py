@@ -31,4 +31,3 @@ def test_overlap_must_be_smaller_than_chunk_size(monkeypatch: pytest.MonkeyPatch
 
     with pytest.raises(ConfigurationError, match="CHUNK_OVERLAP"):
         get_settings()
-

@@ -6,7 +6,9 @@ from typing import Literal, TypedDict
 
 from langchain_core.documents import Document
 
-AnswerStatus = Literal["pending", "verified", "direct_unverified", "unverified", "not_found", "error"]
+AnswerStatus = Literal[
+    "pending", "verified", "direct_unverified", "unverified", "not_found", "error"
+]
 
 
 class Source(TypedDict, total=False):
@@ -53,4 +55,3 @@ def blank_state(question: str) -> State:
         "web_search_attempts": 0,
         "attempted_web_queries": [],
     }
-

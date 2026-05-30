@@ -9,8 +9,9 @@ import hashlib
 import logging
 import sys
 import uuid
+from collections.abc import Iterable
 from pathlib import Path
-from typing import Any, Iterable, TypedDict
+from typing import TypedDict
 
 from langchain_core.documents import Document
 
@@ -151,4 +152,3 @@ def main(argv: list[str] | None = None) -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
-

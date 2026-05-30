@@ -79,4 +79,3 @@ def test_web_search_wraps_results_and_updates_attempt_count(
     assert result["web_search_attempts"] == 1
     assert result["attempted_web_queries"] == ["refund policy"]
     assert result["docs"][0].metadata["source"] == "web"
-

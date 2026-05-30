@@ -41,4 +41,3 @@ def test_collection_info_reports_missing_collection(monkeypatch: pytest.MonkeyPa
         "points_count": 0,
         "status": "not_created",
     }
-

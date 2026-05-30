@@ -45,4 +45,3 @@ def test_route_after_hallucination_returns_grounded_answer() -> None:
 
 def test_graph_compiles_without_api_keys() -> None:
     assert build_graph() is not None
-

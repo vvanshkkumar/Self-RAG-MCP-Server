@@ -87,4 +87,3 @@ def test_expand_paths_reads_nested_pdfs(tmp_path: Path) -> None:
         str(nested / "one.pdf"),
         str(nested / "two.PDF"),
     ]
-

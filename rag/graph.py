@@ -45,9 +45,9 @@ def route_after_hallucination(state: State) -> Literal["__end__", "rewrite_query
     """Return a verified answer or retry with web evidence when possible."""
 
     if state.get("is_grounded"):
-        return END
+        return "__end__"
     if state.get("web_search_attempts", 0) >= get_settings().max_web_attempts:
-        return END
+        return "__end__"
     return "rewrite_query"
 
 
@@ -83,4 +83,3 @@ def build_graph():
     graph.add_edge("web_search", "is_relevant")
     graph.add_edge("no_docs_fallback", END)
     return graph.compile()
-

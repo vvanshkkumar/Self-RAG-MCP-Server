@@ -142,7 +142,7 @@ def get_query_rewriter() -> Any:
 def get_tavily_client() -> Any:
     settings = get_settings()
     settings.require_tavily()
-    from tavily import TavilyClient
+    from tavily import TavilyClient  # type: ignore[import-untyped]
 
     return TavilyClient(api_key=settings.tavily_api_key)
 
@@ -329,4 +329,3 @@ def no_docs_fallback(state: State) -> dict[str, Any]:
         "is_grounded": None,
         "answer_status": "not_found",
     }
-
