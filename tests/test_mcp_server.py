@@ -34,3 +34,13 @@ def test_http_is_localhost_by_default() -> None:
 
     assert args.host == "127.0.0.1"
     assert args.port == 8000
+
+
+def test_main_handles_keyboard_interrupt(monkeypatch) -> None:
+    monkeypatch.setattr(
+        mcp_server.mcp,
+        "run",
+        lambda **kwargs: (_ for _ in ()).throw(KeyboardInterrupt),
+    )
+
+    assert mcp_server.main([]) == 0

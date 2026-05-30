@@ -61,6 +61,24 @@ def test_ingest_replaces_existing_source_before_upsert(
     assert result == {"indexed_files": 1, "indexed_chunks": 1, "skipped": []}
 
 
+def test_ingest_ignores_duplicate_paths(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    pdf = tmp_path / "guide.pdf"
+    pdf.write_bytes(b"pdf")
+    prepared: list[Path] = []
+    monkeypatch.setattr(
+        ingest,
+        "_prepare_chunks",
+        lambda path: prepared.append(path) or ([Document(page_content="chunk")], ["stable-id"]),
+    )
+    monkeypatch.setattr(ingest, "delete_documents_by_source", lambda path: None)
+    monkeypatch.setattr(ingest, "upsert_documents", lambda documents, ids: len(documents))
+
+    result = ingest.ingest_files([str(pdf), str(pdf)])
+
+    assert prepared == [pdf.resolve()]
+    assert result["indexed_files"] == 1
+
+
 def test_ingest_rejects_files_outside_allowed_root(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:

@@ -71,10 +71,13 @@ def main(argv: list[str] | None = None) -> int:
     """Start the configured MCP transport."""
 
     args = build_parser().parse_args(argv)
-    if args.transport == "http":
-        mcp.run(transport="http", host=args.host, port=args.port)
-    else:
-        mcp.run(transport="stdio", show_banner=False)
+    try:
+        if args.transport == "http":
+            mcp.run(transport="http", host=args.host, port=args.port)
+        else:
+            mcp.run(transport="stdio", show_banner=False)
+    except KeyboardInterrupt:
+        pass
     return 0
 
 

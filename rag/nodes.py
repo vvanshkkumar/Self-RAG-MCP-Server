@@ -284,6 +284,8 @@ def rewrite_query(state: State) -> dict[str, Any]:
         )
     )
     query = result.query.strip()
+    if not query:
+        query = state["question"]
     if query in attempted:
         query = f"{query} additional sources attempt {len(attempted) + 1}"
     return {"web_query": query}

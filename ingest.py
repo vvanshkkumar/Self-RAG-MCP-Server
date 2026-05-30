@@ -85,9 +85,13 @@ def ingest_files(file_paths: Iterable[str]) -> IngestResult:
     all_ids: list[str] = []
     source_paths: list[str] = []
     skipped: list[str] = []
+    seen_paths: set[Path] = set()
 
     for raw_path in file_paths:
         path = Path(raw_path).expanduser().resolve()
+        if path in seen_paths:
+            continue
+        seen_paths.add(path)
         if not path.exists():
             skipped.append(f"{raw_path} (file not found)")
             continue
