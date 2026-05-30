@@ -1,0 +1,1128 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Self-RAG LangGraph Visual Guide</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #08111f;
+        --panel: #101d31;
+        --panel-strong: #152641;
+        --line: #2a4264;
+        --text: #f4f8ff;
+        --muted: #a9bad2;
+        --muted-strong: #cbd8ea;
+        --cyan: #55d9ff;
+        --blue: #65a8ff;
+        --green: #58e19b;
+        --amber: #ffc66d;
+        --orange: #ff9f5a;
+        --red: #ff7484;
+        --purple: #bb8cff;
+        --shadow: 0 22px 70px rgba(0, 0, 0, 0.28);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html {
+        scroll-behavior: smooth;
+      }
+
+      body {
+        margin: 0;
+        background:
+          radial-gradient(circle at 10% -5%, rgba(59, 130, 246, 0.22), transparent 28rem),
+          radial-gradient(circle at 100% 12%, rgba(187, 140, 255, 0.12), transparent 32rem),
+          var(--bg);
+        color: var(--text);
+        font-family:
+          Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        line-height: 1.55;
+      }
+
+      a {
+        color: var(--cyan);
+      }
+
+      code {
+        color: #d8ecff;
+        font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+        font-size: 0.92em;
+      }
+
+      .shell {
+        margin: 0 auto;
+        max-width: 1680px;
+        padding: 34px 28px 80px;
+      }
+
+      .eyebrow {
+        color: var(--cyan);
+        font-size: 0.73rem;
+        font-weight: 800;
+        letter-spacing: 0.16em;
+        margin: 0 0 12px;
+        text-transform: uppercase;
+      }
+
+      h1,
+      h2,
+      h3,
+      p {
+        margin-top: 0;
+      }
+
+      h1 {
+        font-size: clamp(2.3rem, 5vw, 5.5rem);
+        letter-spacing: -0.065em;
+        line-height: 0.98;
+        margin-bottom: 20px;
+        max-width: 980px;
+      }
+
+      h2 {
+        font-size: clamp(1.7rem, 3vw, 2.6rem);
+        letter-spacing: -0.045em;
+        line-height: 1.06;
+        margin-bottom: 12px;
+      }
+
+      h3 {
+        font-size: 1rem;
+        letter-spacing: -0.02em;
+        margin-bottom: 8px;
+      }
+
+      .lede {
+        color: var(--muted-strong);
+        font-size: 1.08rem;
+        max-width: 880px;
+      }
+
+      .hero {
+        display: grid;
+        gap: 22px;
+        grid-template-columns: minmax(0, 1fr) minmax(270px, 360px);
+        margin-bottom: 28px;
+      }
+
+      .hero-copy,
+      .hero-side,
+      .section,
+      .graph-shell {
+        background: linear-gradient(145deg, rgba(21, 38, 65, 0.94), rgba(12, 25, 43, 0.94));
+        border: 1px solid rgba(117, 157, 209, 0.2);
+        border-radius: 22px;
+        box-shadow: var(--shadow);
+      }
+
+      .hero-copy {
+        padding: clamp(25px, 4vw, 50px);
+      }
+
+      .hero-side {
+        padding: 24px;
+      }
+
+      .stat-grid {
+        display: grid;
+        gap: 10px;
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .stat {
+        background: rgba(8, 17, 31, 0.55);
+        border: 1px solid rgba(117, 157, 209, 0.18);
+        border-radius: 14px;
+        padding: 15px;
+      }
+
+      .stat strong {
+        display: block;
+        font-size: 1.8rem;
+        letter-spacing: -0.07em;
+        line-height: 1;
+      }
+
+      .stat span {
+        color: var(--muted);
+        font-size: 0.78rem;
+      }
+
+      .graph-shell {
+        margin-bottom: 28px;
+        overflow: hidden;
+      }
+
+      .graph-top {
+        align-items: flex-end;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 18px;
+        justify-content: space-between;
+        padding: 26px 28px 16px;
+      }
+
+      .graph-top p {
+        color: var(--muted);
+        margin-bottom: 0;
+        max-width: 760px;
+      }
+
+      .path-controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      button {
+        background: rgba(8, 17, 31, 0.78);
+        border: 1px solid rgba(117, 157, 209, 0.28);
+        border-radius: 999px;
+        color: var(--muted-strong);
+        cursor: pointer;
+        font: inherit;
+        font-size: 0.78rem;
+        font-weight: 760;
+        padding: 9px 13px;
+        transition:
+          background 160ms ease,
+          border-color 160ms ease,
+          color 160ms ease,
+          transform 160ms ease;
+      }
+
+      button:hover {
+        border-color: rgba(85, 217, 255, 0.7);
+        color: #fff;
+        transform: translateY(-1px);
+      }
+
+      button.active {
+        background: rgba(85, 217, 255, 0.14);
+        border-color: var(--cyan);
+        color: #fff;
+      }
+
+      .graph-scroll {
+        overflow-x: auto;
+        padding: 0 14px 14px;
+      }
+
+      #graph-canvas {
+        display: block;
+        height: auto;
+        margin: 0 auto;
+        min-width: 1180px;
+        width: min(100%, 1500px);
+      }
+
+      .node-group,
+      .edge-group {
+        opacity: 1;
+        transition: opacity 180ms ease;
+      }
+
+      .node-group.dimmed,
+      .edge-group.dimmed {
+        opacity: 0.12;
+      }
+
+      .node-card {
+        background: linear-gradient(155deg, rgba(24, 44, 73, 0.98), rgba(12, 25, 43, 0.98));
+        border: 2px solid var(--node-color);
+        border-radius: 17px;
+        color: var(--text);
+        height: 100%;
+        padding: 16px 17px;
+        width: 100%;
+      }
+
+      .node-stage {
+        color: var(--node-color);
+        font-size: 11px;
+        font-weight: 850;
+        letter-spacing: 0.13em;
+        margin-bottom: 5px;
+        text-transform: uppercase;
+      }
+
+      .node-title {
+        font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+        font-size: 17px;
+        font-weight: 800;
+        letter-spacing: -0.045em;
+        line-height: 1.1;
+        margin-bottom: 7px;
+      }
+
+      .node-purpose {
+        color: var(--muted-strong);
+        font-size: 12px;
+        line-height: 1.34;
+        margin-bottom: 10px;
+      }
+
+      .node-state {
+        color: var(--muted);
+        display: grid;
+        font-size: 10px;
+        gap: 3px;
+        grid-template-columns: 44px minmax(0, 1fr);
+        line-height: 1.24;
+      }
+
+      .node-state b {
+        color: var(--node-color);
+        font-weight: 750;
+        text-transform: uppercase;
+      }
+
+      .terminal-label {
+        fill: #f5fbff;
+        font-size: 18px;
+        font-weight: 850;
+        letter-spacing: 0.1em;
+        text-anchor: middle;
+      }
+
+      .terminal-note {
+        fill: #b9cae0;
+        font-size: 12px;
+        font-weight: 650;
+        text-anchor: middle;
+      }
+
+      .edge-label {
+        fill: #d6e6fa;
+        font-size: 12px;
+        font-weight: 800;
+        paint-order: stroke;
+        stroke: #08111f;
+        stroke-width: 7px;
+        stroke-linejoin: round;
+        text-anchor: middle;
+      }
+
+      .lane-label {
+        fill: rgba(169, 186, 210, 0.65);
+        font-size: 13px;
+        font-weight: 850;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+      }
+
+      .section {
+        margin-top: 28px;
+        padding: 26px 28px;
+      }
+
+      .section-intro {
+        color: var(--muted);
+        max-width: 900px;
+      }
+
+      .legend,
+      .service-grid,
+      .node-grid,
+      .state-grid,
+      .route-grid,
+      .ingest-grid {
+        display: grid;
+        gap: 13px;
+      }
+
+      .legend {
+        grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+      }
+
+      .legend-item,
+      .service,
+      .reference-card,
+      .state-card,
+      .route-card,
+      .ingest-step {
+        background: rgba(8, 17, 31, 0.58);
+        border: 1px solid rgba(117, 157, 209, 0.18);
+        border-radius: 15px;
+        padding: 15px;
+      }
+
+      .legend-item {
+        align-items: center;
+        color: var(--muted-strong);
+        display: flex;
+        font-size: 0.8rem;
+        gap: 10px;
+      }
+
+      .dot {
+        background: var(--dot);
+        border-radius: 999px;
+        box-shadow: 0 0 20px var(--dot);
+        height: 10px;
+        width: 10px;
+      }
+
+      .service-grid {
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      }
+
+      .service {
+        border-top: 3px solid var(--service-color);
+      }
+
+      .service p,
+      .reference-card p,
+      .route-card p,
+      .ingest-step p {
+        color: var(--muted);
+        font-size: 0.88rem;
+        margin-bottom: 0;
+      }
+
+      .node-grid {
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      }
+
+      .reference-card {
+        border-left: 4px solid var(--card-color);
+      }
+
+      .reference-card .ref-number {
+        color: var(--card-color);
+        font-size: 0.72rem;
+        font-weight: 850;
+        letter-spacing: 0.13em;
+        text-transform: uppercase;
+      }
+
+      .reference-card h3 {
+        font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+        font-size: 0.95rem;
+        margin: 7px 0 8px;
+      }
+
+      .mini-meta {
+        color: var(--muted);
+        display: grid;
+        font-size: 0.78rem;
+        gap: 4px;
+        grid-template-columns: 62px minmax(0, 1fr);
+        margin-top: 12px;
+      }
+
+      .mini-meta b {
+        color: var(--muted-strong);
+      }
+
+      .state-grid {
+        grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      }
+
+      .state-card code {
+        color: var(--cyan);
+        display: block;
+        font-weight: 850;
+        margin-bottom: 5px;
+      }
+
+      .state-card span {
+        color: var(--muted);
+        font-size: 0.82rem;
+      }
+
+      .route-grid {
+        grid-template-columns: repeat(auto-fit, minmax(265px, 1fr));
+      }
+
+      .route-card h3 {
+        color: var(--amber);
+        font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      }
+
+      .ingest-grid {
+        grid-template-columns: repeat(6, minmax(120px, 1fr));
+      }
+
+      .ingest-step {
+        position: relative;
+      }
+
+      .ingest-step:not(:last-child)::after {
+        color: var(--green);
+        content: "->";
+        font-weight: 900;
+        position: absolute;
+        right: -13px;
+        top: 20px;
+      }
+
+      .step-number {
+        color: var(--green);
+        font-size: 0.72rem;
+        font-weight: 850;
+        letter-spacing: 0.12em;
+      }
+
+      .callout {
+        background: rgba(85, 217, 255, 0.08);
+        border: 1px solid rgba(85, 217, 255, 0.28);
+        border-radius: 15px;
+        color: var(--muted-strong);
+        margin-top: 16px;
+        padding: 14px 16px;
+      }
+
+      .footer {
+        color: var(--muted);
+        font-size: 0.78rem;
+        padding: 30px 2px 0;
+        text-align: center;
+      }
+
+      @media (max-width: 980px) {
+        .hero {
+          grid-template-columns: 1fr;
+        }
+
+        .ingest-grid {
+          grid-template-columns: repeat(2, minmax(140px, 1fr));
+        }
+
+        .ingest-step:not(:last-child)::after {
+          display: none;
+        }
+      }
+
+      @media print {
+        body {
+          background: #08111f;
+        }
+
+        button {
+          display: none;
+        }
+
+        .shell {
+          max-width: none;
+          padding: 12px;
+        }
+
+        .graph-scroll {
+          overflow: visible;
+        }
+
+        #graph-canvas {
+          min-width: 0;
+          width: 100%;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="shell">
+      <section class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow">Self-RAG MCP Server / Visual Architecture Guide</p>
+          <h1>How the LangGraph decides, retrieves, verifies, and retries.</h1>
+          <p class="lede">
+            This page is a code-backed map of the current workflow in <code>rag/graph.py</code>.
+            Follow the arrows from a client question to a direct answer, a verified RAG response,
+            a flagged answer, or a graceful not-found result.
+          </p>
+        </div>
+        <aside class="hero-side">
+          <p class="eyebrow">Graph Snapshot</p>
+          <div class="stat-grid">
+            <div class="stat"><strong>10</strong><span>registered graph nodes</span></div>
+            <div class="stat"><strong>3</strong><span>conditional decisions</span></div>
+            <div class="stat"><strong>1</strong><span>web-search loop</span></div>
+            <div class="stat"><strong>2</strong><span>maximum Tavily attempts</span></div>
+          </div>
+          <div class="callout">
+            Stage numbers use <code>2A</code> and <code>2B</code> because direct generation and
+            Qdrant retrieval are alternative branches.
+          </div>
+        </aside>
+      </section>
+
+      <section class="graph-shell">
+        <div class="graph-top">
+          <div>
+            <p class="eyebrow">Main Visual</p>
+            <h2>Interactive LangGraph execution map</h2>
+            <p>Choose a path to dim unrelated nodes. Select <strong>All paths</strong> to restore the complete graph.</p>
+          </div>
+          <div class="path-controls" aria-label="Graph path filters">
+            <button class="active" data-filter="all">All paths</button>
+            <button data-filter="direct">Direct answer</button>
+            <button data-filter="rag">Verified RAG</button>
+            <button data-filter="web">Web fallback</button>
+          </div>
+        </div>
+        <div class="graph-scroll">
+          <svg
+            id="graph-canvas"
+            viewBox="0 0 1500 1880"
+            role="img"
+            aria-label="Self-RAG LangGraph nodes and connections"
+          ></svg>
+        </div>
+      </section>
+
+      <section class="section">
+        <p class="eyebrow">Legend</p>
+        <h2>How to read the map</h2>
+        <div class="legend">
+          <div class="legend-item"><span class="dot" style="--dot: var(--purple)"></span>Gemini LLM node</div>
+          <div class="legend-item"><span class="dot" style="--dot: var(--cyan)"></span>Qdrant retrieval node</div>
+          <div class="legend-item"><span class="dot" style="--dot: var(--green)"></span>Data preparation node</div>
+          <div class="legend-item"><span class="dot" style="--dot: var(--orange)"></span>Tavily retry node</div>
+          <div class="legend-item"><span class="dot" style="--dot: var(--amber)"></span>Conditional routing decision</div>
+          <div class="legend-item"><span class="dot" style="--dot: var(--red)"></span>Graceful fallback</div>
+        </div>
+      </section>
+
+      <section class="section">
+        <p class="eyebrow">External Dependencies</p>
+        <h2>Where data leaves the LangGraph process</h2>
+        <p class="section-intro">
+          Node functions remain small. External systems are called lazily only when the chosen path
+          needs them, allowing the MCP server to start even before API keys are configured.
+        </p>
+        <div class="service-grid">
+          <article class="service" style="--service-color: var(--purple)">
+            <h3>Gemini chat</h3>
+            <p>
+              Used by routing, relevance grading, direct answers, context-grounded answers,
+              hallucination checks, and web-query rewriting.
+            </p>
+          </article>
+          <article class="service" style="--service-color: var(--cyan)">
+            <h3>Qdrant Cloud</h3>
+            <p>
+              Returns top-k PDF chunks using hybrid dense and BM25 sparse retrieval before LLM
+              relevance filtering.
+            </p>
+          </article>
+          <article class="service" style="--service-color: var(--orange)">
+            <h3>Tavily Search</h3>
+            <p>
+              Supplies live web results only when indexed evidence is missing or generated claims
+              are not fully supported.
+            </p>
+          </article>
+          <article class="service" style="--service-color: var(--blue)">
+            <h3>FastMCP layer</h3>
+            <p>
+              Receives <code>query_knowledge_base</code>, creates a blank State dictionary, invokes
+              the compiled graph, and returns the final structured result.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <section class="section">
+        <p class="eyebrow">Node Reference</p>
+        <h2>What every registered node does</h2>
+        <p class="section-intro">
+          Each LangGraph node reads the shared <code>State</code> dictionary and returns only the
+          values it owns. LangGraph merges those partial updates into the state passed downstream.
+        </p>
+        <div class="node-grid" id="node-reference"></div>
+      </section>
+
+      <section class="section">
+        <p class="eyebrow">Shared State</p>
+        <h2>The dictionary that travels through every node</h2>
+        <div class="state-grid" id="state-reference"></div>
+      </section>
+
+      <section class="section">
+        <p class="eyebrow">Routing Rules</p>
+        <h2>The three conditional decisions</h2>
+        <div class="route-grid">
+          <article class="route-card">
+            <h3>route_after_decide()</h3>
+            <p>
+              Reads <code>need_retrieval</code>. False goes to <code>generate_direct</code>. True
+              goes to Qdrant through <code>retrieve</code>.
+            </p>
+          </article>
+          <article class="route-card">
+            <h3>route_after_relevance()</h3>
+            <p>
+              Reads <code>relevant_docs</code> and <code>web_search_attempts</code>. Useful evidence
+              continues to citations. Missing evidence triggers web search until the limit is reached.
+            </p>
+          </article>
+          <article class="route-card">
+            <h3>route_after_hallucination()</h3>
+            <p>
+              Reads <code>is_grounded</code> and <code>web_search_attempts</code>. Verified answers
+              end immediately. Unsupported answers retry while attempts remain, then end as flagged.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <section class="section">
+        <p class="eyebrow">Related Pipeline</p>
+        <h2>How a PDF becomes searchable before the graph runs</h2>
+        <p class="section-intro">
+          Ingestion is separate from question answering, but it prepares the Qdrant evidence used
+          by <code>retrieve</code>.
+        </p>
+        <div class="ingest-grid">
+          <article class="ingest-step">
+            <span class="step-number">01</span>
+            <h3>Validate path</h3>
+            <p>Accept PDFs inside the optional allowed root.</p>
+          </article>
+          <article class="ingest-step">
+            <span class="step-number">02</span>
+            <h3>Load PDF</h3>
+            <p><code>PyPDFLoader</code> creates page documents.</p>
+          </article>
+          <article class="ingest-step">
+            <span class="step-number">03</span>
+            <h3>Split text</h3>
+            <p>Use 800-character chunks with 150 overlap.</p>
+          </article>
+          <article class="ingest-step">
+            <span class="step-number">04</span>
+            <h3>Stable IDs</h3>
+            <p>Hash the file and assign deterministic chunk UUIDs.</p>
+          </article>
+          <article class="ingest-step">
+            <span class="step-number">05</span>
+            <h3>Replace stale data</h3>
+            <p>Delete old chunks for the same source path.</p>
+          </article>
+          <article class="ingest-step">
+            <span class="step-number">06</span>
+            <h3>Hybrid upsert</h3>
+            <p>Store Gemini dense and local BM25 sparse vectors.</p>
+          </article>
+        </div>
+      </section>
+
+      <p class="footer">
+        Generated for the Self-RAG MCP Server repository. Source of truth:
+        <code>rag/graph.py</code>, <code>rag/nodes.py</code>, and <code>rag/state.py</code>.
+      </p>
+    </main>
+
+    <script>
+      const colors = {
+        purple: "#bb8cff",
+        cyan: "#55d9ff",
+        green: "#58e19b",
+        amber: "#ffc66d",
+        orange: "#ff9f5a",
+        red: "#ff7484",
+        blue: "#65a8ff",
+      };
+
+      const nodes = [
+        {
+          id: "decide_retrieval",
+          stage: "Stage 1 / Gemini router",
+          title: "decide_retrieval",
+          purpose: "Classifies the question: retrieve factual evidence or answer directly?",
+          reads: "question",
+          writes: "need_retrieval",
+          x: 530,
+          y: 140,
+          w: 440,
+          h: 172,
+          color: "amber",
+          paths: "all direct rag web",
+        },
+        {
+          id: "generate_direct",
+          stage: "Stage 2A / Gemini generator",
+          title: "generate_direct",
+          purpose: "Answers stable general-knowledge questions without claiming source verification.",
+          reads: "question",
+          writes: "answer, answer_status, is_grounded, sources",
+          x: 70,
+          y: 395,
+          w: 380,
+          h: 190,
+          color: "purple",
+          paths: "all direct",
+        },
+        {
+          id: "retrieve",
+          stage: "Stage 2B / Qdrant retriever",
+          title: "retrieve",
+          purpose: "Runs top-k hybrid dense and BM25 search against indexed PDF chunks.",
+          reads: "question",
+          writes: "docs",
+          x: 560,
+          y: 395,
+          w: 380,
+          h: 190,
+          color: "cyan",
+          paths: "all rag web",
+        },
+        {
+          id: "is_relevant",
+          stage: "Stage 3 / Gemini grader",
+          title: "is_relevant",
+          purpose: "Grades every raw result and keeps only evidence useful for the question.",
+          reads: "docs, question",
+          writes: "relevant_docs",
+          x: 560,
+          y: 680,
+          w: 380,
+          h: 190,
+          color: "purple",
+          paths: "all rag web",
+        },
+        {
+          id: "extract_sources",
+          stage: "Stage 4 / Citation builder",
+          title: "extract_sources",
+          purpose: "Deduplicates citations and extracts PDF pages or web URLs from metadata.",
+          reads: "relevant_docs",
+          writes: "sources",
+          x: 560,
+          y: 965,
+          w: 380,
+          h: 190,
+          color: "green",
+          paths: "all rag web",
+        },
+        {
+          id: "generate_from_context",
+          stage: "Stage 5 / Gemini generator",
+          title: "generate_from_context",
+          purpose: "Joins the useful chunks and generates an answer using only supplied context.",
+          reads: "relevant_docs, question",
+          writes: "answer, context",
+          x: 560,
+          y: 1250,
+          w: 380,
+          h: 190,
+          color: "purple",
+          paths: "all rag web",
+        },
+        {
+          id: "grade_hallucination",
+          stage: "Stage 6 / Gemini verifier",
+          title: "grade_hallucination",
+          purpose: "Checks whether every factual claim in the answer is supported by context.",
+          reads: "answer, context",
+          writes: "is_grounded, answer_status, answer",
+          x: 560,
+          y: 1535,
+          w: 380,
+          h: 190,
+          color: "amber",
+          paths: "all rag web",
+        },
+        {
+          id: "rewrite_query",
+          stage: "Stage 7 / Gemini rewriter",
+          title: "rewrite_query",
+          purpose: "Creates a new Tavily query and avoids repeating an earlier search angle.",
+          reads: "question, attempted_web_queries",
+          writes: "web_query",
+          x: 1060,
+          y: 965,
+          w: 380,
+          h: 190,
+          color: "orange",
+          paths: "all web",
+        },
+        {
+          id: "web_search",
+          stage: "Stage 8 / Tavily search",
+          title: "web_search",
+          purpose: "Fetches up to five live results, wraps them as Documents, and increments retries.",
+          reads: "web_query, question",
+          writes: "docs, web_search_attempts, attempted_web_queries",
+          x: 1060,
+          y: 1250,
+          w: 380,
+          h: 190,
+          color: "orange",
+          paths: "all web",
+        },
+        {
+          id: "no_docs_fallback",
+          stage: "Stage 9 / Graceful fallback",
+          title: "no_docs_fallback",
+          purpose: "Returns a clear not-found result after all evidence paths are exhausted.",
+          reads: "routing outcome",
+          writes: "answer, context, sources, is_grounded, answer_status",
+          x: 1060,
+          y: 1535,
+          w: 380,
+          h: 190,
+          color: "red",
+          paths: "all web",
+        },
+      ];
+
+      const edges = [
+        { from: "START", to: "decide_retrieval", label: "question enters graph", tone: "blue", paths: "all direct rag web" },
+        { from: "decide_retrieval", to: "generate_direct", label: "NO: retrieval not needed", tone: "purple", paths: "all direct" },
+        { from: "decide_retrieval", to: "retrieve", label: "YES: factual evidence needed", tone: "cyan", paths: "all rag web" },
+        { from: "generate_direct", to: "DIRECT_END", label: "direct_unverified", tone: "purple", paths: "all direct" },
+        { from: "retrieve", to: "is_relevant", label: "top-k hybrid chunks", tone: "cyan", paths: "all rag web" },
+        { from: "is_relevant", to: "extract_sources", label: "YES: useful docs exist", tone: "green", paths: "all rag web" },
+        { from: "is_relevant", to: "rewrite_query", label: "NO docs: retry available", tone: "orange", paths: "all web", kind: "curve-right" },
+        { from: "is_relevant", to: "no_docs_fallback", label: "NO docs: retry limit reached", tone: "red", paths: "all web", kind: "far-right" },
+        { from: "extract_sources", to: "generate_from_context", label: "citations prepared", tone: "green", paths: "all rag web" },
+        { from: "generate_from_context", to: "grade_hallucination", label: "answer plus exact context", tone: "purple", paths: "all rag web" },
+        { from: "grade_hallucination", to: "VERIFIED_END", label: "YES: every claim supported", tone: "green", paths: "all rag web" },
+        { from: "grade_hallucination", to: "rewrite_query", label: "NO: retry available", tone: "orange", paths: "all web", kind: "retry-up" },
+        { from: "grade_hallucination", to: "FLAGGED_END", label: "NO: retry limit reached", tone: "red", paths: "all rag web" },
+        { from: "rewrite_query", to: "web_search", label: "new search angle", tone: "orange", paths: "all web" },
+        { from: "web_search", to: "is_relevant", label: "loop: grade live results", tone: "orange", paths: "all web", kind: "loop-back" },
+        { from: "no_docs_fallback", to: "NOT_FOUND_END", label: "not_found", tone: "red", paths: "all web" },
+      ];
+
+      const terminals = {
+        START: { x: 650, y: 35, w: 200, h: 62, note: "blank_state(question)", color: "blue", paths: "all direct rag web" },
+        DIRECT_END: { x: 135, y: 690, w: 250, h: 74, note: "answer from general knowledge", color: "purple", paths: "all direct" },
+        VERIFIED_END: { x: 535, y: 1790, w: 260, h: 74, note: "verified answer with citations", color: "green", paths: "all rag web" },
+        FLAGGED_END: { x: 835, y: 1790, w: 260, h: 74, note: "flagged answer returned", color: "red", paths: "all rag web" },
+        NOT_FOUND_END: { x: 1160, y: 1790, w: 260, h: 74, note: "clear no-evidence response", color: "red", paths: "all web" },
+      };
+
+      const stateKeys = [
+        ["question", "Original user question. Set once at graph entry."],
+        ["need_retrieval", "Gemini router decision for direct answer versus evidence retrieval."],
+        ["docs", "Raw Qdrant chunks or Tavily Documents before relevance filtering."],
+        ["relevant_docs", "Only the Documents accepted by the relevance grader."],
+        ["context", "Exact concatenated evidence supplied to grounded generation."],
+        ["answer", "Current answer text, optionally with an unverified warning."],
+        ["sources", "Deduplicated document-page or web-URL citations."],
+        ["is_grounded", "True, false, or null depending on verification status."],
+        ["answer_status", "pending, verified, direct_unverified, unverified, not_found, or error."],
+        ["web_query", "Latest rewritten Tavily query."],
+        ["web_search_attempts", "Loop guard incremented by every Tavily call."],
+        ["attempted_web_queries", "History used to keep retry searches meaningfully different."],
+      ];
+
+      const svg = document.getElementById("graph-canvas");
+      const ns = "http://www.w3.org/2000/svg";
+
+      function svgEl(tag, attrs = {}) {
+        const element = document.createElementNS(ns, tag);
+        Object.entries(attrs).forEach(([name, value]) => element.setAttribute(name, value));
+        return element;
+      }
+
+      function appendText(parent, text, attrs) {
+        const element = svgEl("text", attrs);
+        element.textContent = text;
+        parent.appendChild(element);
+      }
+
+      function addDefinitions() {
+        const defs = svgEl("defs");
+        Object.entries(colors).forEach(([name, color]) => {
+          const marker = svgEl("marker", {
+            id: `arrow-${name}`,
+            viewBox: "0 0 10 10",
+            refX: "8",
+            refY: "5",
+            markerWidth: "8",
+            markerHeight: "8",
+            orient: "auto-start-reverse",
+          });
+          marker.appendChild(svgEl("path", { d: "M 0 0 L 10 5 L 0 10 z", fill: color }));
+          defs.appendChild(marker);
+        });
+        const filter = svgEl("filter", { id: "soft-shadow", x: "-20%", y: "-20%", width: "140%", height: "150%" });
+        filter.appendChild(svgEl("feDropShadow", { dx: "0", dy: "12", stdDeviation: "12", "flood-opacity": "0.25" }));
+        defs.appendChild(filter);
+        svg.appendChild(defs);
+      }
+
+      function point(id, side) {
+        const item = nodes.find((node) => node.id === id) || terminals[id];
+        if (!item) throw new Error(`Unknown graph item: ${id}`);
+        if (side === "top") return [item.x + item.w / 2, item.y];
+        if (side === "bottom") return [item.x + item.w / 2, item.y + item.h];
+        if (side === "left") return [item.x, item.y + item.h / 2];
+        return [item.x + item.w, item.y + item.h / 2];
+      }
+
+      function edgePath(edge) {
+        if (edge.kind === "curve-right") {
+          const [sx, sy] = point(edge.from, "right");
+          const [tx, ty] = point(edge.to, "left");
+          return `M ${sx} ${sy} C 1015 ${sy}, 990 ${ty}, ${tx} ${ty}`;
+        }
+        if (edge.kind === "far-right") {
+          const [sx, sy] = point(edge.from, "right");
+          const [tx, ty] = point(edge.to, "right");
+          return `M ${sx} ${sy} C 1490 ${sy}, 1490 ${ty}, ${tx} ${ty}`;
+        }
+        if (edge.kind === "retry-up") {
+          const [sx, sy] = point(edge.from, "right");
+          const [tx, ty] = point(edge.to, "bottom");
+          return `M ${sx} ${sy} C 1015 ${sy}, 1015 ${ty + 90}, ${tx} ${ty}`;
+        }
+        if (edge.kind === "loop-back") {
+          const [sx, sy] = point(edge.from, "left");
+          const [tx, ty] = point(edge.to, "right");
+          return `M ${sx} ${sy} C 990 ${sy}, 1000 ${ty}, ${tx} ${ty}`;
+        }
+        const [sx, sy] = point(edge.from, "bottom");
+        const [tx, ty] = point(edge.to, "top");
+        const middle = (sy + ty) / 2;
+        return `M ${sx} ${sy} C ${sx} ${middle}, ${tx} ${middle}, ${tx} ${ty}`;
+      }
+
+      function labelPoint(edge) {
+        const custom = {
+          "is_relevant:rewrite_query": [1090, 830],
+          "is_relevant:no_docs_fallback": [1320, 1110],
+          "grade_hallucination:rewrite_query": [1040, 1490],
+          "web_search:is_relevant": [1000, 1080],
+        };
+        const hit = custom[`${edge.from}:${edge.to}`];
+        if (hit) return hit;
+        const from = point(edge.from, "bottom");
+        const to = point(edge.to, "top");
+        return [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2 - 8];
+      }
+
+      function drawLanes() {
+        const background = svgEl("rect", { x: "0", y: "0", width: "1500", height: "1880", rx: "26", fill: "rgba(8,17,31,0.5)" });
+        svg.appendChild(background);
+        svg.appendChild(svgEl("rect", { x: "35", y: "108", width: "950", height: "1650", rx: "22", fill: "rgba(101,168,255,0.025)", stroke: "rgba(101,168,255,0.12)" }));
+        svg.appendChild(svgEl("rect", { x: "1020", y: "900", width: "450", height: "858", rx: "22", fill: "rgba(255,159,90,0.035)", stroke: "rgba(255,159,90,0.16)" }));
+        appendText(svg, "PRIMARY EXECUTION", { x: "58", y: "134", class: "lane-label" });
+        appendText(svg, "BOUNDED WEB FALLBACK", { x: "1045", y: "930", class: "lane-label" });
+      }
+
+      function drawTerminal(id, terminal) {
+        const group = svgEl("g", { class: "node-group", "data-paths": terminal.paths });
+        const color = colors[terminal.color];
+        group.appendChild(svgEl("rect", {
+          x: terminal.x,
+          y: terminal.y,
+          width: terminal.w,
+          height: terminal.h,
+          rx: "36",
+          fill: `${color}20`,
+          stroke: color,
+          "stroke-width": "2",
+          filter: "url(#soft-shadow)",
+        }));
+        appendText(group, id.replaceAll("_", " "), {
+          x: terminal.x + terminal.w / 2,
+          y: terminal.y + 29,
+          class: "terminal-label",
+        });
+        appendText(group, terminal.note, {
+          x: terminal.x + terminal.w / 2,
+          y: terminal.y + 51,
+          class: "terminal-note",
+        });
+        svg.appendChild(group);
+      }
+
+      function drawEdges() {
+        edges.forEach((edge) => {
+          const group = svgEl("g", { class: "edge-group", "data-paths": edge.paths });
+          const color = colors[edge.tone];
+          group.appendChild(svgEl("path", {
+            d: edgePath(edge),
+            fill: "none",
+            stroke: color,
+            "stroke-width": edge.tone === "orange" || edge.tone === "red" ? "3" : "2.5",
+            "stroke-dasharray": edge.tone === "orange" || edge.tone === "red" ? "9 7" : "none",
+            "marker-end": `url(#arrow-${edge.tone})`,
+          }));
+          const [x, y] = labelPoint(edge);
+          appendText(group, edge.label, { x, y, class: "edge-label" });
+          svg.appendChild(group);
+        });
+      }
+
+      function drawNodes() {
+        nodes.forEach((node) => {
+          const group = svgEl("g", { class: "node-group", "data-paths": node.paths });
+          const foreign = svgEl("foreignObject", { x: node.x, y: node.y, width: node.w, height: node.h });
+          const card = document.createElement("div");
+          card.setAttribute("xmlns", "http://www.w3.org/1999/xhtml");
+          card.className = "node-card";
+          card.style.setProperty("--node-color", colors[node.color]);
+          card.innerHTML = `
+            <div class="node-stage">${node.stage}</div>
+            <div class="node-title">${node.title}</div>
+            <div class="node-purpose">${node.purpose}</div>
+            <div class="node-state">
+              <b>Reads</b><span>${node.reads}</span>
+              <b>Writes</b><span>${node.writes}</span>
+            </div>
+          `;
+          foreign.appendChild(card);
+          group.appendChild(foreign);
+          svg.appendChild(group);
+        });
+      }
+
+      function buildReferences() {
+        const nodeReference = document.getElementById("node-reference");
+        nodes.forEach((node) => {
+          const article = document.createElement("article");
+          article.className = "reference-card";
+          article.style.setProperty("--card-color", colors[node.color]);
+          article.innerHTML = `
+            <span class="ref-number">${node.stage}</span>
+            <h3>${node.title}</h3>
+            <p>${node.purpose}</p>
+            <div class="mini-meta">
+              <b>Reads</b><code>${node.reads}</code>
+              <b>Writes</b><code>${node.writes}</code>
+            </div>
+          `;
+          nodeReference.appendChild(article);
+        });
+
+        const stateReference = document.getElementById("state-reference");
+        stateKeys.forEach(([key, description]) => {
+          const article = document.createElement("article");
+          article.className = "state-card";
+          article.innerHTML = `<code>${key}</code><span>${description}</span>`;
+          stateReference.appendChild(article);
+        });
+      }
+
+      function setupFilters() {
+        document.querySelectorAll("button[data-filter]").forEach((button) => {
+          button.addEventListener("click", () => {
+            const filter = button.dataset.filter;
+            document.querySelectorAll("button[data-filter]").forEach((item) => item.classList.toggle("active", item === button));
+            document.querySelectorAll("[data-paths]").forEach((item) => {
+              item.classList.toggle("dimmed", filter !== "all" && !item.dataset.paths.split(" ").includes(filter));
+            });
+          });
+        });
+      }
+
+      addDefinitions();
+      drawLanes();
+      Object.entries(terminals).forEach(([id, terminal]) => drawTerminal(id, terminal));
+      drawEdges();
+      drawNodes();
+      buildReferences();
+      setupFilters();
+    </script>
+  </body>
+</html>

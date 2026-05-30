@@ -18,6 +18,10 @@ Cloud, and use Tavily web search as a bounded fallback.
 
 ## Architecture
 
+Open the standalone [LangGraph visual guide](docs/langgraph-visual-guide.html) in a browser for an
+interactive execution map, node-by-node reference, state dictionary, routing rules, and ingestion
+pipeline.
+
 ```mermaid
 flowchart TD
     client["MCP client"] --> server["FastMCP server"]
@@ -183,4 +187,3 @@ python -m compileall -q rag ingest.py mcp_server.py tests
 
 Tests use local fakes and FastMCP's in-memory client. They do not require API keys or external
 network calls.
-
